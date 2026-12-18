@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Utama | SimpeDik</title>
+    <!-- Font Awesome untuk Icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Supabase JS SDK -->
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --header-height: 60px;
+            --bg-light: #f4f6f9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            /* background-color: var(--bg-light); */
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden; /* Mencegah scroll ganda pada body */
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('bg2.jpg') no-repeat center center;
+            background-size: cover;
+            filter: blur(5px);
+            transform: scale(1.05); /* Menghindari pinggiran putih akibat blur */
+            z-index: -1;
+        }
+
+        /* --- Navbar --- */
+        .navbar {
+            height: var(--header-height);
+            background-color: #fff;
+            display: flex;
+            align-items: center;
+            padding: 0 1rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            z-index: 1002;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+        }
+
+
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: #333;
+        }
+
+        .navbar-brand img {
+            height: 40px;
+            width: auto;
+        }
+
+        .navbar-brand span {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--secondary-color);
+        }
+
+
+        /* --- Main Content --- */
+        .main-content {
+            margin-top: var(--header-height);
+            margin-left: 0; /* Default: Full width */
+            padding: 2rem;
+            flex: 1;
+            overflow-y: auto;
+            transition: margin-left 0.3s ease;
+        }
+
+
+        .dashboard-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            overflow: visible;
+        }
+
+        /* --- Dashboard Widgets --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stat-info h3 { font-size: 2rem; margin-bottom: 5px; color: #333; }
+        .stat-info p { color: #777; font-size: 0.9rem; }
+        .stat-icon { font-size: 2.5rem; opacity: 0.2; }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-card, .table-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .card-header { margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .card-header h3 { font-size: 1.1rem; color: #444; }
+
+        /* Tables */
+        .table-responsive { overflow-x: auto; }
+        .custom-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .custom-table th, .custom-table td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #f1f1f1; }
+        .custom-table th { background-color: #f8f9fa; color: #555; font-weight: 600; }
+        .custom-table tr:hover { background-color: #f9f9f9; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; color: white; }
+        .bg-danger { background-color: #e74c3c; }
+        .bg-warning { background-color: #f1c40f; color: #333; }
+        .bg-success { background-color: #2ecc71; }
+
+        /* Footer */
+        .main-footer {
+            text-align: center;
+            padding: 20px;
+            color: #888;
+            font-size: 0.85rem;
+            border-top: 1px solid #eee;
+            margin-top: 20px;
+        }
+
+
+        /* Header Stats Grid Layout */
+        .header-stats-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .header-stats-grid {
+                grid-template-columns: 3fr 1fr;
+            }
+        }
+
+        .header-stats-grid .dashboard-card {
+            margin-bottom: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Dark Mode Card Styles */
+        .card-dark {
+            background-color: #1f2937;
+            color: #f3f4f6;
+            border: 1px solid #374151;
+        }
+
+        .card-dark .card-header {
+            border-bottom: 1px solid #374151;
+        }
+
+        .card-dark .card-header h3 {
+            color: #f3f4f6;
+        }
+
+        .card-dark .custom-table th {
+            background-color: #111827;
+            color: #9ca3af;
+            border-bottom: 1px solid #374151;
+        }
+
+        .card-dark .custom-table td {
+            border-bottom: 1px solid #374151;
+            color: #d1d5db;
+        }
+
+        .card-dark .custom-table tr:hover {
+            background-color: #374151;
+        }
+
+        @media (max-width: 768px) {
+            .navbar-brand span {
+                font-size: 1rem; /* Sedikit lebih kecil di HP */
+            }
+            .navbar-date {
+                display: none !important;
+            }
+            .main-content {
+                padding-left: 5px;
+                padding-right: 5px;
+            }
+        }
+
+
+        /* --- Accordion Styles --- */
+        .accordion-item {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            overflow: visible;
+        }
+
+        .accordion-header {
+            background-color: #f8f9fa;
+            padding: 15px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.2s;
+        }
+
+        .accordion-header:hover {
+            background-color: #f1f3f5;
+        }
+
+        .accordion-header.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .accordion-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .accordion-icon {
+            transition: transform 0.3s;
+        }
+
+        .accordion-header.active .accordion-icon {
+            transform: rotate(180deg);
+        }
+
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out, background-color 0.3s;
+            background-color: white;
+        }
+
+        .accordion-content.active {
+            max-height: 2000px;
+            background-color: #F5F5F5;
+            overflow: visible;
+        }
+
+        .accordion-body {
+            padding: 20px;
+            color: #666;
+            line-height: 1.6;
+            overflow: visible;
+        }
+
+        /* --- Menu Icon Button Styles --- */
+        .menu-icon-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            gap: 16px;
+            padding: 20px 0 10px 0;
+        }
+
+        .menu-icon-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            text-decoration: none;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .menu-icon-circle {
+            width: 64px;
+            height: 64px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.6rem;
+            transition: all 0.25s ease;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .menu-icon-btn:hover .menu-icon-circle {
+            transform: translateY(-5px) scale(1.07);
+            box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+            filter: brightness(1.1);
+        }
+
+        /* Palet warna per tombol */
+        .ic-indigo   { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .ic-teal     { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        .ic-orange   { background: linear-gradient(135deg, #f7971e, #ffd200); }
+        .ic-red      { background: linear-gradient(135deg, #f953c6, #b91d73); }
+        .ic-blue     { background: linear-gradient(135deg, #2980b9, #6dd5fa); }
+        .ic-green    { background: linear-gradient(135deg, #56ab2f, #a8e063); }
+        .ic-purple   { background: linear-gradient(135deg, #8e2de2, #4a00e0); }
+        .ic-pink     { background: linear-gradient(135deg, #ee0979, #ff6a00); }
+        .ic-cyan     { background: linear-gradient(135deg, #00b4db, #0083b0); }
+        .ic-amber    { background: linear-gradient(135deg, #f2994a, #f2c94c); }
+        .ic-rose     { background: linear-gradient(135deg, #ff416c, #ff4b2b); }
+        .ic-slate    { background: linear-gradient(135deg, #485563, #29323c); }
+        .ic-lime     { background: linear-gradient(135deg, #6dd400, #44c805); }
+        .ic-sky      { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+        .ic-violet   { background: linear-gradient(135deg, #a18cd1, #fbc2eb); }
+        .ic-emerald  { background: linear-gradient(135deg, #0ba360, #3cba92); }
+        .ic-fuchsia  { background: linear-gradient(135deg, #d558c8, #24d292); }
+        .ic-coral    { background: linear-gradient(135deg, #ff9a9e, #fecfef); color: #b5306a; }
+        .ic-navy     { background: linear-gradient(135deg, #373b44, #4286f4); }
+        .ic-gold     { background: linear-gradient(135deg, #f6d365, #fda085); color: #7a3800; }
+        .ic-danger   { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .ic-mint     { background: linear-gradient(135deg, #43e97b, #38f9d7); color: #1a6b4a; }
+        .ic-ocean    { background: linear-gradient(135deg, #2193b0, #6dd5ed); }
+        .ic-sunset   { background: linear-gradient(135deg, #f093fb, #f5576c); }
+
+        .menu-icon-label {
+            font-size: 0.72rem;
+            color: #444;
+            text-align: center;
+            line-height: 1.3;
+            width: 84px;
+            word-wrap: break-word;
+            font-weight: 600;
+            height: 2.6em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .menu-icon-btn:hover .menu-icon-label {
+            color: #333;
+        }
+
+        /* Sembunyikan popover lama (tidak dipakai lagi) */
+        .popover {
+            display: none;
+        }
+
+        /* --- Popover Data Pembimbing --- */
+        .menu-icon-btn-popover-wrapper {
+            position: relative;
+        }
+
+        .pembimbing-popover {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 12px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 28px rgba(0,0,0,0.2);
+            padding: 8px;
+            min-width: 190px;
+            z-index: 1010;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .pembimbing-popover.show {
+            display: flex;
+            animation: popoverFadeIn 0.15s ease-out;
+        }
+
+        @keyframes popoverFadeIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(4px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        .pembimbing-popover::before {
+            content: "";
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 7px solid transparent;
+            border-right: 7px solid transparent;
+            border-top: 7px solid white;
+        }
+
+        .popover-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #444;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .popover-menu-item:hover {
+            background-color: #f1f3f5;
+            color: var(--primary-color);
+        }
+
+        .popover-menu-item .popover-menu-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        /* --- Responsive Mobile for Accordion --- */
+        @media (max-width: 768px) {
+            .accordion-header {
+                padding: 12px 15px;
+            }
+
+            .accordion-title {
+                font-size: 0.85rem;
+            }
+
+            .accordion-body {
+                padding: 15px;
+                font-size: 0.85rem;
+            }
+
+            .menu-icon-grid {
+                grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+                gap: 12px;
+                padding: 15px 0 5px 0;
+            }
+
+            .menu-icon-circle {
+                width: 52px;
+                height: 52px;
+                font-size: 1.3rem;
+                border-radius: 10px;
+            }
+
+            .menu-icon-label {
+                font-size: 0.65rem;
+                width: 65px;
+                height: 2.6em;
+            }
+        }
+    
+        /* --- Dock ala macOS --- */
+        .main-content { padding-bottom: 130px; }
+        .dock { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 8px; padding: 10px 12px; width: max-content; max-width: calc(100% - 10px); background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); border: 1px solid rgba(255,255,255,.7); border-radius: 24px; box-shadow: 0 12px 34px rgba(0,0,0,.25); z-index: 1050; }
+        .dock-item { border: 0; background: none; cursor: pointer; width: 82px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-family: inherit; }
+        .dock-icon { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; color: #fff; font-size: 1.5rem; box-shadow: 0 4px 10px rgba(0,0,0,.2); transition: transform .18s ease; transform-origin: bottom; }
+        .dock-label { font-size: .68rem; font-weight: 600; color: #222; line-height: 1.2; text-align: center; }
+        @media (hover: hover) { .dock-item:hover .dock-icon { transform: translateY(-6px) scale(1.22); } }
+        .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); opacity: 0; visibility: hidden; transition: .25s; z-index: 1100; }
+        .sheet { position: fixed; left: 0; right: 0; bottom: 0; margin: auto; max-width: 720px; max-height: 80vh; display: flex; flex-direction: column; background: rgba(255,255,255,.96); border-radius: 24px 24px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.2); transform: translateY(110%); visibility: hidden; transition: transform .3s ease, visibility .3s; z-index: 1101; }
+        .sheet.buka { transform: none; visibility: visible; }
+        .sheet-bg.buka { opacity: 1; visibility: visible; }
+        .sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid #e5e5ea; }
+        .sheet-head h3 { font-size: 1.05rem; color: #333; }
+        .sheet-x { width: 32px; height: 32px; border: 0; border-radius: 50%; background: #eee; cursor: pointer; }
+        .sheet-body { overflow-y: auto; padding: 0 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+        .sheet-panel { display: none; }
+        .sheet-panel.aktif { display: block; }
+        .sheet-panel p { text-align: center; margin: 22px 0 16px; color: #444; }
+        .keluar-btn { display: block; text-align: center; padding: 12px; border-radius: 10px; background: #d63a4a; color: #fff; text-decoration: none; font-weight: 600; }
+        @media (max-width: 600px) {
+            .dock { width: calc(100% - 10px); gap: 0; padding: 8px 4px; justify-content: space-between; }
+            .dock-item { flex: 1; width: auto; min-width: 0; }
+            .dock-icon { width: 46px; height: 46px; font-size: 1.25rem; }
+            .dock-label { font-size: .6rem; }
+        }
+        @media (prefers-reduced-motion: reduce) { .sheet, .dock-icon { transition: none; } }
+    
+        /* Latar navbar: bgnavbar.png (satu folder dengan halaman ini) */
+        .navbar {
+            background: linear-gradient(rgba(255,255,255,.45), rgba(255,255,255,.45)),
+                        url("bgnavbar.png") center / cover no-repeat;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="#" class="navbar-brand">
+            <img src="logosekolah.png" alt="Logo Sekolah" onerror="this.style.display='none'">
+            <span>SimpeDik</span>
+        </a>
+        <div class="navbar-date" style="margin-left: auto; display: flex; align-items: center; gap: 10px; color: #555; font-weight: 600; font-size: 0.9rem;">
+            <i class="far fa-calendar-alt" style="color: var(--primary-color);"></i>
+            <span id="navbarDate"></span>
+        </div>
+    </nav>
+
+
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <div class="header-stats-grid">
+            <div class="dashboard-card">
+                <h2>Selamat Datang, Admin</h2>
+                <p style="color: #666; margin-top: 10px;">Ini adalah halaman dashboard utama aplikasi sekolah.</p>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-info">
+                    <h3 id="totalSiswa">0</h3>
+                    <p>Siswa Aktif</p>
+                </div>
+                <i class="fas fa-user-graduate stat-icon" style="color: var(--primary-color);"></i>
+            </div>
+        </div>
+
+        <div class="dashboard-card card-dark">
+            <div class="card-header">
+                <h3><i class="fas fa-layer-group" style="color: #60a5fa;"></i> Data Rombongan Belajar</h3>
+            </div>
+            <div class="table-responsive">
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Nama Kelas</th>
+                            <th>Jumlah Siswa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rombelTableBody">
+                        <tr><td colspan="3" style="text-align:center;">Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-chart-bar"></i> Statistik Kehadiran Siswa (Semester Genap)</h3>
+                </div>
+                <div style="position: relative; height: 300px;">
+                    <canvas id="attendanceChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-percentage"></i> Perbandingan Kehadiran Per Kelas (<span id="chartMonthLabel">Bulan Ini</span>)</h3>
+                </div>
+                <div style="position: relative; height: 300px;">
+                    <canvas id="classAttendanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tables Section -->
+        <div class="charts-grid">
+            <!-- Tabel Nilai Terendah -->
+            <div class="table-card">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <h3><i class="fas fa-sort-numeric-down"></i> Nilai Akademik Terendah (Perlu Perhatian)</h3>
+                    <a href="nilaiakademisadmin.html" style="text-decoration: none; font-size: 0.85rem; padding: 6px 12px; background-color: var(--primary-color); color: white; border-radius: 4px; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">Lihat Detail</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Nama Siswa</th>
+                                <th>Kelas</th>
+                                <th>Mapel</th>
+                                <th>Nilai</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lowestGradesTableBody">
+                            <tr><td colspan="4" style="text-align:center;">Memuat data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tabel Kasus -->
+            <div class="table-card">
+                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <h3><i class="fas fa-user-injured"></i> Data Kasus Terbaru</h3>
+                    <a href="kasusadmin.html" style="text-decoration: none; font-size: 0.85rem; padding: 6px 12px; background-color: var(--primary-color); color: white; border-radius: 4px; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">Lihat Selengkapnya</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Siswa</th>
+                                <th>Kelas</th>
+                                <th>Jenis Kasus</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentCasesTableBody">
+                            <tr><td colspan="4" style="text-align:center;">Memuat data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="main-footer">
+            <p>&copy; 2026 SMKN 1 Mentok.</p>
+            <p>Project Manager : Adi Kusumardi, S.T., M.Pd.</p>
+            <p>Software Developer : KenjiStudioDeveloper</p>
+        </footer>
+    </main>
+
+    <nav class="dock" aria-label="Menu utama">
+        <button type="button" class="dock-item" data-buka="sistem" aria-haspopup="dialog">
+            <span class="dock-icon" style="background:linear-gradient(145deg,#667eea,#764ba2)"><i class="fas fa-gear"></i></span>
+            <span class="dock-label">Menu Sistem</span>
+        </button>
+        <button type="button" class="dock-item" data-buka="laporan" aria-haspopup="dialog">
+            <span class="dock-icon" style="background:linear-gradient(145deg,#11998e,#38ef7d)"><i class="fas fa-chart-column"></i></span>
+            <span class="dock-label">Laporan</span>
+        </button>
+        <button type="button" class="dock-item" data-buka="pkl" aria-haspopup="dialog">
+            <span class="dock-icon" style="background:linear-gradient(145deg,#f7971e,#f2b705)"><i class="fas fa-briefcase"></i></span>
+            <span class="dock-label">Praktik Kerja Lapangan</span>
+        </button>
+        <button type="button" class="dock-item" data-buka="tu" aria-haspopup="dialog">
+            <span class="dock-icon" style="background:linear-gradient(145deg,#2193b0,#6dd5ed)"><i class="fas fa-folder-open"></i></span>
+            <span class="dock-label">Tata Usaha</span>
+        </button>
+        <button type="button" class="dock-item" data-buka="keluar" aria-haspopup="dialog">
+            <span class="dock-icon" style="background:linear-gradient(145deg,#ff5f57,#d63a4a)"><i class="fas fa-right-from-bracket"></i></span>
+            <span class="dock-label">Log Out</span>
+        </button>
+    </nav>
+
+    <div class="sheet-bg" id="sheetBg"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetJudul">
+        <div class="sheet-head">
+            <h3 id="sheetJudul"></h3>
+            <button type="button" class="sheet-x" id="sheetTutup" aria-label="Tutup"><i class="fas fa-xmark"></i></button>
+        </div>
+        <div class="sheet-body">
+    <div class="sheet-panel" data-panel="sistem" data-judul="Menu Sistem">
+        <div class="menu-icon-grid">
+<a href="identitassekolah.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-indigo">
+                                    <i class="fas fa-school"></i>
+                                </div>
+                                <span class="menu-icon-label">Identitas Sekolah</span>
+                            </a>
+<a href="rombel.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-teal">
+                                    <i class="fas fa-layer-group"></i>
+                                </div>
+                                <span class="menu-icon-label">Rombongan Belajar</span>
+                            </a>
+<a href="dataguru.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-blue">
+                                    <i class="fas fa-chalkboard-teacher"></i>
+                                </div>
+                                <span class="menu-icon-label">Data Guru</span>
+                            </a>
+<a href="datasiswa.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-green">
+                                    <i class="fas fa-user-graduate"></i>
+                                </div>
+                                <span class="menu-icon-label">Data Siswa</span>
+                            </a>
+<a href="walikelas.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-purple">
+                                    <i class="fas fa-user-tie"></i>
+                                </div>
+                                <span class="menu-icon-label">Walikelas</span>
+                            </a>
+<a href="gurupiket.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-orange">
+                                    <i class="fas fa-clipboard-list"></i>
+                                </div>
+                                <span class="menu-icon-label">Guru Piket</span>
+                            </a>
+<a href="guruwali.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-pink">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                                <span class="menu-icon-label">Guru Wali</span>
+                            </a>
+<a href="mappingsiswa.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-cyan">
+                                    <i class="fas fa-sitemap"></i>
+                                </div>
+                                <span class="menu-icon-label">Mapping Siswa</span>
+                            </a>
+<a href="datamapel.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-amber">
+                                    <i class="fas fa-book"></i>
+                                </div>
+                                <span class="menu-icon-label">Mata Pelajaran</span>
+                            </a>
+<a href="jadwalpelajaran.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-sky">
+                                    <i class="fas fa-calendar-alt"></i>
+                                </div>
+                                <span class="menu-icon-label">Jadwal Pelajaran</span>
+                            </a>
+<a href="beritaprestasi.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-sunset">
+                                    <i class="fas fa-newspaper"></i>
+                                </div>
+                                <span class="menu-icon-label">Berita &amp; Prestasi</span>
+                            </a>
+<a href="Arsipadmin.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-slate">
+                                    <i class="fas fa-archive"></i>
+                                </div>
+                                <span class="menu-icon-label">Arsip</span>
+                            </a>
+<a href="alumni.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-teal">
+                                    <i class="fas fa-user-graduate"></i>
+                                </div>
+                                <span class="menu-icon-label">Alumni</span>
+                            </a>
+<a href="backup.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-slate">
+                                    <i class="fas fa-history"></i>
+                                </div>
+                                <span class="menu-icon-label">Backup & Reset</span>
+                            </a>
+        </div>
+    </div>
+    <div class="sheet-panel" data-panel="laporan" data-judul="Laporan">
+        <div class="menu-icon-grid">
+<a href="piketharianadmin.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-sky">
+                                    <i class="fas fa-calendar-check"></i>
+                                </div>
+                                <span class="menu-icon-label">Piket Harian</span>
+                            </a>
+<a href="absensiadmin.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-emerald">
+                                    <i class="fas fa-user-check"></i>
+                                </div>
+                                <span class="menu-icon-label">Kehadiran Siswa</span>
+                            </a>
+<a href="pembinaanwaliadmin.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-violet">
+                                    <i class="fas fa-chalkboard-teacher"></i>
+                                </div>
+                                <span class="menu-icon-label">Pembinaan Guru Wali</span>
+                            </a>
+<a href="nilaiakademisadmin.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-gold">
+                                    <i class="fas fa-graduation-cap"></i>
+                                </div>
+                                <span class="menu-icon-label">Nilai Akademis</span>
+                            </a>
+<a href="kasusadmin.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-rose">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <span class="menu-icon-label">Kasus</span>
+                            </a>
+<a href="dispensasiadmin.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-fuchsia">
+                                    <i class="fas fa-file-signature"></i>
+                                </div>
+                                <span class="menu-icon-label">Dispensasi</span>
+                            </a>
+<a href="activityrecord.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-teal">
+                                    <i class="fas fa-user-clock"></i>
+                                </div>
+                                <span class="menu-icon-label">Activity Record</span>
+                            </a>
+        </div>
+    </div>
+    <div class="sheet-panel" data-panel="pkl" data-judul="Praktik Kerja Lapangan">
+        <div class="menu-icon-grid">
+<a href="koordinatorpkladmin.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-indigo">
+                                    <i class="fa fa-user-circle"></i>
+                                </div>
+                                <span class="menu-icon-label">Koordinator PKL</span>
+                            </a>
+<a href="datadudi.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-navy">
+                                    <i class="fas fa-building"></i>
+                                </div>
+                                <span class="menu-icon-label">Data DUDI</span>
+                            </a>
+<a href="pembimbingindustri.html" class="menu-icon-btn">
+    <div class="menu-icon-circle ic-navy"><i class="fas fa-industry"></i></div>
+    <span class="menu-icon-label">Pembimbing Industri</span>
+</a>
+<a href="pembimbingsekolah.html" class="menu-icon-btn">
+    <div class="menu-icon-circle ic-indigo"><i class="fas fa-school"></i></div>
+    <span class="menu-icon-label">Pembimbing Sekolah</span>
+</a>
+<a href="mappingsiswapkl.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-sunset">
+                                    <i class="fas fa-sitemap"></i>
+                                </div>
+                                <span class="menu-icon-label">Mapping Siswa</span>
+                            </a>
+<a href="kehadiransiswapkl.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-lime">
+                                    <i class="fas fa-clipboard-check"></i>
+                                </div>
+                                <span class="menu-icon-label">Kehadiran Siswa PKL</span>
+                            </a>
+<a href="nilaisiswapkl.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-amber">
+                                    <i class="fas fa-star"></i>
+                                </div>
+                                <span class="menu-icon-label">Nilai Siswa PKL</span>
+                            </a>
+<a href="kasussiswapkl.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-coral">
+                                    <i class="fas fa-exclamation-circle"></i>
+                                </div>
+                                <span class="menu-icon-label">Kasus Siswa PKL</span>
+                            </a>
+<a href="tppkladmin.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-violet">
+                                    <i class="fas fa-bullseye"></i>
+                                </div>
+                                <span class="menu-icon-label">SKKNI PKL</span>
+                            </a>
+        </div>
+    </div>
+    <div class="sheet-panel" data-panel="tu" data-judul="Tata Usaha">
+        <div class="menu-icon-grid">
+<a href="daftarpegawai.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-cyan">
+                                    <i class="fas fa-id-badge"></i>
+                                </div>
+                                <span class="menu-icon-label">Daftar Pegawai</span>
+                            </a>
+<a href="tatapersuratan.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-blue">
+                                    <i class="fas fa-envelope-open-text"></i>
+                                </div>
+                                <span class="menu-icon-label">Tata Persuratan & Arsip</span>
+                            </a>
+<a href="daftarpesertasumbangan.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-emerald">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                                <span class="menu-icon-label">Daftar Peserta Sumbangan Komite</span>
+                            </a>
+<a href="pemasukankomite.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-teal">
+                                    <i class="fas fa-arrow-circle-down"></i>
+                                </div>
+                                <span class="menu-icon-label">Pemasukan Sumbangan Komite</span>
+                            </a>
+<a href="pengeluarankomite.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-rose">
+                                    <i class="fas fa-arrow-circle-up"></i>
+                                </div>
+                                <span class="menu-icon-label">Pengeluaran Sumbangan Komite</span>
+                            </a>
+<a href="neracakomite.html" class="menu-icon-btn">
+                                <div class="menu-icon-circle ic-gold">
+                                    <i class="fas fa-balance-scale"></i>
+                                </div>
+                                <span class="menu-icon-label">Neraca Sumbangan Komite</span>
+                            </a>
+        </div>
+    </div>
+    <div class="sheet-panel" data-panel="keluar" data-judul="Log Out">
+        <p>Apakah Anda yakin ingin keluar?</p>
+        <a href="index.html" class="keluar-btn">Ya, keluar</a>
+    </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- Dock & Slide-up Sheet ---
+        const sheet = document.getElementById('sheet');
+        const sheetBg = document.getElementById('sheetBg');
+        function tutupSheet() {
+            sheet.classList.remove('buka');
+            sheetBg.classList.remove('buka');
+        }
+        document.querySelectorAll('.dock-item').forEach(tombol => tombol.addEventListener('click', () => {
+            document.querySelectorAll('.sheet-panel').forEach(p => {
+                const aktif = p.dataset.panel === tombol.dataset.buka;
+                p.classList.toggle('aktif', aktif);
+                if (aktif) document.getElementById('sheetJudul').textContent = p.dataset.judul;
+            });
+            sheet.classList.add('buka');
+            sheetBg.classList.add('buka');
+            sheet.querySelector('.sheet-body').scrollTop = 0;
+        }));
+        sheetBg.addEventListener('click', tutupSheet);
+        document.getElementById('sheetTutup').addEventListener('click', tutupSheet);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupSheet(); });
+
+        // --- DATA CONTOH (belum ada back end) ---
+        // Ganti isi bagian ini dengan query database bila back end sudah dibuat.
+        const CONTOH = {
+            totalSiswa: 312,
+            rombel: [['X-A',32],['X-B',30],['XI-A',34],['XI-B',31],['XII-A',29],['XII-B',33]],
+            bulan: ['Januari','Februari','Maret','April','Mei','Juni'],
+            absensi: { Hadir:[92,94,91,95,93,96], Sakit:[4,3,4,2,3,2], Ijin:[2,2,3,2,2,1], Alpa:[2,1,2,1,2,1] },
+            persenKelas: [95,91,93,88,96,90],
+            nilai: [['Siswa Contoh 1','X-A','Matematika',62],['Siswa Contoh 2','XI-B','Bahasa Inggris',68],['Siswa Contoh 3','XII-A','Fisika',74]],
+            kasus: [['12 Des','Siswa Contoh 4','X-B','Terlambat'],['10 Des','Siswa Contoh 5','XI-A','Tidak mengerjakan tugas']]
+        };
+
+        const baris = data => data.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('');
+
+        function tampilkanContoh() {
+            document.getElementById('totalSiswa').textContent = CONTOH.totalSiswa;
+            document.getElementById('rombelTableBody').innerHTML = baris(CONTOH.rombel.map((r, i) => [i + 1, r[0], r[1]]));
+            document.getElementById('lowestGradesTableBody').innerHTML = baris(CONTOH.nilai.map(r =>
+                [r[0], r[1], r[2], '<span class="badge ' + (r[3] < 70 ? 'bg-danger' : 'bg-warning') + '">' + r[3] + '</span>']));
+            document.getElementById('recentCasesTableBody').innerHTML = baris(CONTOH.kasus);
+
+            if (typeof Chart === 'undefined') return;
+            const warna = { Hadir: '#22c55e', Sakit: '#f59e0b', Ijin: '#3b82f6', Alpa: '#ef4444' };
+            new Chart(document.getElementById('attendanceChart'), {
+                type: 'bar',
+                data: { labels: CONTOH.bulan, datasets: Object.keys(warna).map(k => ({ label: k, data: CONTOH.absensi[k], backgroundColor: warna[k], borderRadius: 4 })) },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+            new Chart(document.getElementById('classAttendanceChart'), {
+                type: 'bar',
+                data: { labels: CONTOH.rombel.map(r => r[0]), datasets: [{ label: '% Kehadiran', data: CONTOH.persenKelas, backgroundColor: '#667eea', borderRadius: 4 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } }
+            });
+        }
+        document.addEventListener('DOMContentLoaded', tampilkanContoh);
+
+        // --- Date Display in Navbar ---
+        function updateNavbarDate() {
+            const now = new Date();
+            const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('navbarDate').textContent = now.toLocaleDateString('id-ID', options);
+
+            // Update Chart Title Month
+            const monthName = now.toLocaleDateString('id-ID', { month: 'long' });
+            if (document.getElementById('chartMonthLabel')) {
+                document.getElementById('chartMonthLabel').textContent = monthName;
+            }
+        }
+        document.addEventListener('DOMContentLoaded', updateNavbarDate);
+
+
+        // --- Chart.js Initialization ---
+        
+    </script>
+</body>
+</html>
