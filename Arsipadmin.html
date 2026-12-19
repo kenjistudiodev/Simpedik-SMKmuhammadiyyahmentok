@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arsip Sekolah | SimpeDik</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'SF Pro Text','Segoe UI',system-ui,sans-serif;color:#1d1d1f;min-height:100vh;padding:84px 12px 130px;
+ background:radial-gradient(at 10% 10%,#a5c8ff 0,transparent 45%),radial-gradient(at 90% 15%,#e2b8ff 0,transparent 45%),radial-gradient(at 60% 95%,#ffd0b5 0,transparent 50%),#eef2fb;background-attachment:fixed}
+.win{max-width:860px;margin:auto;background:rgba(255,255,255,.66);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid #fff;border-radius:20px;box-shadow:0 24px 60px rgba(40,50,100,.18);overflow:hidden}
+.bar{display:flex;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(0,0,0,.07)}
+.bar i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.bar i:nth-child(2){background:#febc2e}.bar i:nth-child(3){background:#28c840}
+.bar span{margin:auto;font-weight:600;font-size:.85rem}
+.kepala{display:flex;gap:16px;align-items:center;padding:24px 24px 6px}
+.ikon{width:62px;height:62px;border-radius:17px;display:grid;place-items:center;font-size:1.7rem;color:#fff;background:linear-gradient(145deg,#4facfe,#6a5cff);box-shadow:0 10px 22px rgba(106,92,255,.35)}
+.kepala p{color:#6e6e73;font-size:.9rem}
+h2{font-size:.95rem}
+label{display:block;font-weight:600;font-size:.82rem;margin-bottom:5px}
+label small{font-weight:400;color:#6e6e73}
+input,select{width:100%;padding:11px 12px;border:1px solid #d2d2d7;border-radius:12px;font:inherit;background:rgba(255,255,255,.9);transition:box-shadow .2s,border-color .2s}
+input:focus,select:focus{outline:0;border-color:#0a84ff;box-shadow:0 0 0 4px rgba(10,132,255,.2)}
+input[readonly]{background:#eceef3}
+#pesan{text-align:center;font-weight:600;min-height:1.2em;margin-bottom:10px}
+
+/* Tab filter kategori */
+.tab{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px}
+.tab button{flex:none;display:flex;align-items:center;gap:7px;border:1px solid #d2d2d7;background:rgba(255,255,255,.8);border-radius:99px;padding:8px 14px;font:600 .82rem inherit;color:#1d1d1f;cursor:pointer;white-space:nowrap;transition:background .2s,box-shadow .2s}
+.tab button:hover{background:#fff}
+.tab button:focus-visible{outline:0;box-shadow:0 0 0 4px rgba(10,132,255,.2)}
+.tab button[aria-selected=true]{background:linear-gradient(145deg,#4facfe,#6a5cff);border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(106,92,255,.35)}
+.tab .n{min-width:22px;padding:1px 7px;border-radius:99px;background:#eceef9;color:#3a3a42;font-size:.72rem;text-align:center}
+.tab button[aria-selected=true] .n{background:rgba(255,255,255,.3);color:#fff}
+
+/* Tabel */
+.isi{padding:18px 24px 26px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem;background:rgba(255,255,255,.7);border-radius:12px;overflow:hidden}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #e5e5ea}
+th{background:#eceef9}
+td button{border:1px solid #d2d2d7;background:#fff;border-radius:9px;padding:7px 10px;cursor:pointer;margin-right:4px}
+td button.hapus{color:#c53030}
+td button:disabled{opacity:.5;cursor:wait}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.76rem;font-weight:600;background:#eceef9;color:#3a3a42}
+.nama-file{display:flex;align-items:center;gap:8px;color:#1d1d1f;text-decoration:none}
+.nama-file:hover span{text-decoration:underline;color:#0a62d0}
+.nama-file i{font-size:1.1rem}
+.nama-file i.pdf{color:#d63a4a}.nama-file i.word{color:#0a62d0}.nama-file i.excel{color:#159c46}
+
+/* Modal input */
+dialog{margin:auto;width:min(460px,calc(100% - 24px));border:0;border-radius:20px;padding:22px;box-shadow:0 24px 60px rgba(30,30,70,.35)}
+dialog::backdrop{background:rgba(0,0,0,.35);backdrop-filter:blur(4px)}
+dialog[open]{animation:muncul .28s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes muncul{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:none}}
+dialog form{display:grid;grid-template-columns:1fr;gap:14px}
+dialog h2{padding-bottom:6px;border-bottom:1px solid rgba(0,0,0,.08)}
+dialog h2 i{color:#6a5cff;width:22px}
+#pesanForm{color:#c53030;font-weight:600;font-size:.88rem}
+#pesanForm.info{color:#2f855a}
+#pesanForm:empty{display:none}
+.aksi{display:flex;gap:8px;justify-content:flex-end}
+.aksi button{border:1px solid #d2d2d7;background:#fff;border-radius:12px;padding:10px 18px;font:inherit;cursor:pointer}
+.aksi button[type=submit]{background:#0a62d0;border-color:#0a62d0;color:#fff}
+.aksi button:disabled{opacity:.5;cursor:not-allowed}
+
+/* Area upload */
+.lg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px;border:2px dashed #b9bdf5;border-radius:16px;background:rgba(255,255,255,.55);transition:background .2s,border-color .2s}
+.lg.seret{background:rgba(165,200,255,.35);border-color:#0a84ff}
+.lg.error{border-color:#d63a4a;background:rgba(255,138,128,.15)}
+.lg.selesai{border-style:solid;border-color:#5ee27a;background:rgba(94,226,122,.12)}
+.lg-ikon{flex:none;width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-size:1.6rem;color:#fff;background:linear-gradient(145deg,#8e8e93,#3a3a3c)}
+.lg-ikon.pdf{background:linear-gradient(145deg,#ff8a80,#d63a4a)}
+.lg-ikon.word{background:linear-gradient(145deg,#4facfe,#0a62d0)}
+.lg-ikon.excel{background:linear-gradient(145deg,#5ee27a,#159c46)}
+.lg-teks{flex:1;min-width:140px}
+.lg-teks b{display:block;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-teks span{display:block;font-size:.8rem;color:#6e6e73;margin-top:2px}
+.lg-teks a{color:#0a62d0;font-weight:600;text-decoration:none}
+.lg-teks a:hover{text-decoration:underline}
+.lg-aksi{display:flex;gap:6px;width:100%}
+.lg-aksi button{border:1px solid #d2d2d7;background:#fff;border-radius:12px;padding:9px 14px;font:600 .85rem inherit;cursor:pointer}
+.lg-aksi button.pilih{flex:1;background:#0a62d0;border-color:#0a62d0;color:#fff}
+.lg-aksi button.lepas{color:#c53030;padding:9px 14px}
+.lg-aksi button.lepas:not([hidden]){flex:1}
+.lg-aksi button:disabled{opacity:.45;cursor:not-allowed}
+#berkas{display:none}
+
+/* Dock */
+.dock{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:16px;padding:10px 18px;background:rgba(255,255,255,.55);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid #fff;border-radius:26px;box-shadow:0 14px 36px rgba(30,30,70,.25);z-index:10}
+.item{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;font:600 .72rem inherit;color:#1d1d1f;text-decoration:none;cursor:pointer;min-width:58px}
+.item i{width:52px;height:52px;display:grid;place-items:center;border-radius:14px;color:#fff;font-size:1.35rem;background:linear-gradient(145deg,#4facfe,#0a62d0);box-shadow:0 6px 14px rgba(0,0,0,.2);transition:transform .2s}
+.item.hijau i{background:linear-gradient(145deg,#5ee27a,#159c46)}
+.item:hover i,.item:focus-visible i{transform:translateY(-8px) scale(1.15)}
+
+/* Navbar sama seperti adminutama.html; bgnavbar.png satu folder dengan halaman ini */
+.navbar{position:fixed;top:0;left:0;right:0;height:60px;display:flex;align-items:center;padding:0 1rem;z-index:20;box-shadow:0 2px 5px rgba(0,0,0,.05);
+ background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.45)),url("bgnavbar.png") center/cover no-repeat #fff}
+.navbar-brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.navbar-brand img{height:40px;width:auto}
+.navbar-brand span{font-weight:700;font-size:1.1rem;color:#764ba2}
+.navbar-date{margin-left:auto;display:flex;align-items:center;gap:10px;color:#555;font-weight:600;font-size:.9rem}
+.navbar-date i{color:#667eea}
+
+@media(max-width:768px){.navbar-brand span{font-size:1rem}.navbar-date{display:none}}
+@media(max-width:600px){body{padding:70px 5px 125px}.kepala{padding:18px 14px 0}.isi{padding:14px}}
+@media(max-width:480px){.dock{gap:6px;padding:8px 10px;max-width:calc(100% - 12px)}.item{min-width:50px;font-size:.66rem}.item i{width:46px;height:46px;font-size:1.2rem}}
+@media(prefers-reduced-motion:reduce){.item i,.lg{transition:none}dialog[open]{animation:none}}
+</style>
+</head>
+<body>
+<nav class="navbar">
+<a href="adminutama.html" class="navbar-brand"><img src="logosekolah.png" alt="Logo Sekolah" onerror="this.style.display='none'"><span>SimpeDik</span></a>
+<div class="navbar-date"><i class="far fa-calendar-alt"></i><span id="navbarDate"></span></div>
+</nav>
+
+<main class="win"><div class="bar"><i></i><i></i><i></i><span>SimpeDik</span></div>
+<div class="kepala"><div class="ikon"><i class="fas fa-folder-open"></i></div><div><h1>Arsip Sekolah</h1><p>Kelola daftar arsip sekolah. Berkas disimpan di Google Drive (PDF, Word, Excel). Tambah arsip lewat dock di bawah.</p></div></div>
+<div class="isi">
+<p id="pesan" role="status"></p>
+<div class="tab" id="tab" role="tablist" aria-label="Filter kategori arsip">
+<button type="button" role="tab" data-k="Semua" aria-selected="true"><i class="fas fa-folder-open"></i>Semua Arsip<span class="n">0</span></button>
+<button type="button" role="tab" data-k="Kurikulum" aria-selected="false">Kurikulum<span class="n">0</span></button>
+<button type="button" role="tab" data-k="Kesiswaan" aria-selected="false">Kesiswaan<span class="n">0</span></button>
+<button type="button" role="tab" data-k="Sarana Prasarana" aria-selected="false">Sarana Prasarana<span class="n">0</span></button>
+<button type="button" role="tab" data-k="Humas" aria-selected="false">Humas<span class="n">0</span></button>
+<button type="button" role="tab" data-k="Lainnya" aria-selected="false">Lainnya<span class="n">0</span></button>
+</div>
+<table>
+<thead><tr><th>Id</th><th>Kategori</th><th>Nama Arsip</th><th>File</th><th>Ukuran</th><th>Aksi</th></tr></thead>
+<tbody id="daftar"></tbody>
+</table>
+</div>
+</main>
+
+<dialog id="modal" aria-labelledby="judul">
+<form id="formArsip" novalidate>
+<h2 id="judul"><i class="fas fa-file-circle-plus"></i>Tambah Arsip</h2>
+
+<div><label for="id">Id</label><input id="id" readonly placeholder="Otomatis"></div>
+
+<div>
+<label for="kategori">Kategori Arsip</label>
+<select id="kategori" required>
+<option value="">-- Pilih Kategori --</option>
+<option>Kurikulum</option>
+<option>Kesiswaan</option>
+<option>Sarana Prasarana</option>
+<option>Humas</option>
+<option>Lainnya</option>
+</select>
+</div>
+
+<div><label for="namaArsip">Nama Arsip</label><input id="namaArsip" required maxlength="150" autocomplete="off" placeholder="Contoh: Dokumen Kurikulum Merdeka 2026"></div>
+
+<div>
+<label>File Arsip <small>(PDF / Word / Excel, maks. 2 MB)</small></label>
+<div class="lg" id="zona">
+<div class="lg-ikon" id="fileIkon"><i class="fas fa-cloud-arrow-up"></i></div>
+<div class="lg-teks"><b id="fileNama">Belum ada file dipilih</b><span id="fileInfo">Klik "Pilih File" atau seret file ke sini</span></div>
+<div class="lg-aksi">
+<button type="button" class="pilih" id="pilih"><i class="fas fa-paperclip"></i> Pilih File</button>
+<button type="button" class="lepas" id="lepas" hidden><i class="fas fa-trash"></i> Hapus File</button>
+</div>
+<input type="file" id="berkas" accept=".pdf,.doc,.docx,.xls,.xlsx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+</div>
+</div>
+
+<p id="pesanForm" role="alert"></p>
+<div class="aksi"><button type="button" id="cancel">Cancel</button><button type="submit" id="simpan">Simpan</button></div>
+</form>
+</dialog>
+
+<div class="dock" role="toolbar" aria-label="Menu">
+<a class="item" href="adminutama.html"><i class="fas fa-house"></i>Beranda</a>
+<button class="item hijau" id="tambah" type="button"><i class="fas fa-plus"></i>+ Arsip</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+$('navbarDate').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+/* ===== Pengaturan Google Drive (lewat Google Apps Script / Code.gs) ===== */
+const APPS_URL = 'https://script.google.com/macros/s/AKfycbwB0rtJHdxyywUEaXG69qXB3xrG3BHRQI7j15tQobT_n3X765lL2lVfpmVaYQfn7Cfb/exec';   // URL Web App Apps Script (berakhiran /exec)
+const KUNCI = 'ganti-dengan-kunci-rahasia';       // harus sama dengan KUNCI di Code.gs
+
+const MAKS = 2 * 1024 * 1024;   // 2 MB
+const EKSTENSI = {
+  pdf:  { kelas: 'pdf',   ikon: 'fa-file-pdf' },
+  doc:  { kelas: 'word',  ikon: 'fa-file-word' },
+  docx: { kelas: 'word',  ikon: 'fa-file-word' },
+  xls:  { kelas: 'excel', ikon: 'fa-file-excel' },
+  xlsx: { kelas: 'excel', ikon: 'fa-file-excel' }
+};
+
+let arsip = [];
+let filter = 'Semua';   // tab kategori yang aktif         // data dari tabel arsip di Supabase
+let unggahan = null;     // file yang sudah terunggah di Drive tapi belum disimpan: { id, nama, ukuran, link }
+let sibuk = false;       // sedang mengunggah / menghapus
+
+const ekstensi = nama => (nama.split('.').pop() || '').toLowerCase();
+const ukuran = b => b < 1024 * 1024 ? (b / 1024).toFixed(1) + ' KB' : (b / 1024 / 1024).toFixed(2) + ' MB';
+
+function pesan(teks, gagal) { $('pesan').textContent = teks; $('pesan').style.color = gagal ? '#c53030' : '#2f855a'; }
+function galat(teks, zona) { $('pesanForm').className = ''; $('pesanForm').textContent = teks; $('zona').classList.toggle('error', !!zona); }
+function info(teks) { $('pesanForm').className = 'info'; $('pesanForm').textContent = teks; }
+
+/* ===== Operasi Google Drive lewat Apps Script: upload, baca (link), hapus ===== */
+const siap = () => APPS_URL.startsWith('https://script.google.com/');
+
+async function api(aksi, data = {}) {
+  if (!siap()) throw new Error('URL Apps Script belum diisi di Arsipadmin.html.');
+  let r;
+  try {
+    // text/plain agar tidak memicu preflight CORS (Apps Script tidak mendukung OPTIONS)
+    r = await fetch(APPS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kunci: KUNCI, aksi, ...data }) });
+  } catch (e) {
+    throw new Error('Tidak bisa terhubung ke Apps Script. Periksa internet dan pastikan akses deployment "Anyone".');
+  }
+  let h;
+  try { h = await r.json(); } catch (e) { throw new Error('Respons Apps Script tidak valid. Pastikan URL berakhiran /exec dan akses deployment "Anyone".'); }
+  if (!h.ok) throw new Error(h.pesan || 'Permintaan ditolak.');
+  return h;
+}
+
+const bacaBase64 = f => new Promise((res, rej) => {
+  const fr = new FileReader();
+  fr.onload = () => res(String(fr.result).split(',')[1]);
+  fr.onerror = () => rej(new Error('Gagal membaca file.'));
+  fr.readAsDataURL(f);
+});
+
+async function unggahKeDrive(f) {
+  const h = await api('upload', { nama: f.name, mime: f.type || 'application/octet-stream', data: await bacaBase64(f) });
+  return { id: h.id, nama: h.nama, ukuran: Number(h.ukuran) || f.size, link: h.link };
+}
+
+async function hapusDariDrive(id) { await api('hapus', { id }); }
+
+/* ===== Tabel ===== */
+function tombol(ikon, label, aksi, kelas = '') {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = kelas;
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  b.innerHTML = '<i class="fas ' + ikon + '"></i>';
+  b.onclick = aksi;
+  return b;
+}
+
+async function muat() {
+  const { data, error } = await db.from('arsip').select('nomor,id,kategori,nama_arsip,nama_file,ukuran_file,file_id,file_link').order('nomor', { ascending: true });
+  if (error) return pesan('Gagal memuat: ' + error.message, true);
+  arsip = data.map(r => ({
+    id: r.id, kategori: r.kategori, nama: r.nama_arsip,
+    file: { id: r.file_id, nama: r.nama_file, ukuran: Number(r.ukuran_file), link: r.file_link }
+  }));
+  render();
+}
+
+function render() {
+  // Jumlah arsip per tab
+  document.querySelectorAll('#tab button').forEach(b => {
+    const k = b.dataset.k;
+    b.querySelector('.n').textContent = k === 'Semua' ? arsip.length : arsip.filter(a => a.kategori === k).length;
+  });
+  const tampil = filter === 'Semua' ? arsip : arsip.filter(a => a.kategori === filter);
+  $('daftar').replaceChildren(...tampil.map(a => {
+    const tr = document.createElement('tr');
+    tr.insertCell().textContent = a.id;
+    const k = tr.insertCell(), c = document.createElement('span');
+    c.className = 'chip'; c.textContent = a.kategori; k.append(c);
+    tr.insertCell().textContent = a.nama;
+    const f = tr.insertCell(), w = document.createElement('a'), ik = document.createElement('i'), nm = document.createElement('span');
+    const e = EKSTENSI[ekstensi(a.file.nama)] || { ikon: 'fa-file', kelas: '' };
+    w.className = 'nama-file'; w.href = a.file.link; w.target = '_blank'; w.rel = 'noopener'; w.title = 'Buka di Google Drive';
+    ik.className = 'fas ' + e.ikon + ' ' + e.kelas;
+    nm.textContent = a.file.nama;
+    w.append(ik, nm); f.append(w);
+    tr.insertCell().textContent = ukuran(a.file.ukuran);
+    tr.insertCell().append(tombol('fa-trash', 'Hapus', ev => hapusArsip(a, ev.currentTarget), 'hapus'));
+    return tr;
+  }));
+  pesan(!arsip.length ? 'Belum ada arsip. Klik + Arsip untuk menambahkan.'
+      : !tampil.length ? 'Belum ada arsip pada kategori ' + filter + '.' : '');
+}
+
+async function hapusArsip(a, btn) {
+  if (!confirm('Hapus arsip "' + a.id + '"? File di Google Drive juga akan dihapus permanen.')) return;
+  btn.disabled = true;
+  try {
+    await hapusDariDrive(a.file.id);   // file di Drive dulu (aman diulang bila langkah berikutnya gagal)
+    const { error } = await db.from('arsip').delete().eq('id', a.id);
+    if (error) throw new Error(error.message);
+    await muat();
+  } catch (err) {
+    btn.disabled = false;
+    pesan('Gagal menghapus: ' + err.message, true);
+  }
+}
+
+/* ===== Area upload di modal ===== */
+function aturSibuk(nilai) {
+  sibuk = nilai;
+  $('simpan').disabled = $('cancel').disabled = nilai;
+}
+
+function tampilFile() {
+  const u = unggahan;
+  const ik = u && EKSTENSI[ekstensi(u.nama)];
+  $('fileIkon').className = 'lg-ikon' + (ik ? ' ' + ik.kelas : '');
+  $('fileIkon').innerHTML = '<i class="fas ' + (ik ? ik.ikon : 'fa-cloud-arrow-up') + '"></i>';
+  $('fileNama').textContent = u ? u.nama : 'Belum ada file dipilih';
+  const inf = $('fileInfo');
+  inf.replaceChildren();
+  if (u) {
+    const a = document.createElement('a');
+    a.href = u.link; a.target = '_blank'; a.rel = 'noopener';
+    a.innerHTML = '<i class="fas fa-up-right-from-square"></i> Buka file di Drive';
+    inf.append(ukuran(u.ukuran) + ' \u2022 Terunggah \u2022 ', a);
+  } else {
+    inf.textContent = 'Klik "Pilih File" atau seret file ke sini';
+  }
+  $('zona').classList.toggle('selesai', !!u);
+  $('pilih').disabled = !!u;       // Pilih File nonaktif setelah terunggah
+  $('lepas').hidden = !u;          // Hapus File aktif setelah terunggah
+}
+
+function tampilProses(teks) {
+  $('fileIkon').className = 'lg-ikon';
+  $('fileIkon').innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+  $('fileNama').textContent = teks;
+  $('fileInfo').textContent = 'Mohon tunggu...';
+  $('pilih').disabled = true;
+  $('lepas').hidden = true;
+}
+
+// Validasi file; mengembalikan teks galat atau '' bila lolos
+function cekFile(f) {
+  if (!EKSTENSI[ekstensi(f.name)]) return 'Format file tidak didukung. Gunakan PDF, Word (.doc/.docx), atau Excel (.xls/.xlsx).';
+  if (f.size > MAKS) return 'Ukuran file ' + ukuran(f.size) + ' melebihi batas 2 MB.';
+  return '';
+}
+
+// File dipilih -> langsung diunggah ke Drive
+async function pilihFile(f) {
+  if (!f || sibuk || unggahan) return;
+  const g = cekFile(f);
+  $('berkas').value = '';
+  if (g) return galat(g, true);
+  galat('');
+  aturSibuk(true);
+  tampilProses('Mengunggah ' + f.name + '...');
+  try {
+    unggahan = await unggahKeDrive(f);
+  } catch (err) {
+    galat('Gagal mengunggah: ' + err.message, true);
+  }
+  aturSibuk(false);
+  tampilFile();
+}
+
+// Hapus File -> file di Drive ikut dihapus, Pilih File aktif kembali
+async function lepasFile() {
+  if (!unggahan || sibuk) return;
+  aturSibuk(true);
+  tampilProses('Menghapus file dari Drive...');
+  try {
+    await hapusDariDrive(unggahan.id);
+    unggahan = null;
+    galat('');
+  } catch (err) {
+    galat('Gagal menghapus file di Drive: ' + err.message, true);
+  }
+  aturSibuk(false);
+  tampilFile();
+}
+
+function buka() {
+  $('formArsip').reset();
+  unggahan = null;
+  tampilFile();
+  galat('');
+  $('id').value = 'Otomatis saat disimpan';
+  $('modal').showModal();
+  if (!siap()) galat('URL Apps Script belum diisi di Arsipadmin.html.');
+}
+
+$('tambah').onclick = buka;
+$('cancel').onclick = () => $('modal').close();
+$('modal').addEventListener('cancel', e => { if (sibuk) e.preventDefault(); });   // Esc diabaikan saat proses berjalan
+
+// Modal ditutup tanpa Simpan: file yang sudah terunggah dibersihkan dari Drive
+$('modal').addEventListener('close', async () => {
+  if (!unggahan) return;
+  const u = unggahan;
+  unggahan = null;
+  try {
+    await hapusDariDrive(u.id);
+    pesan('Arsip dibatalkan, file di Drive dihapus.');
+  } catch (err) {
+    pesan('Arsip dibatalkan, tetapi file di Drive belum terhapus (' + err.message + '). Hapus manual: ' + u.link, true);
+  }
+});
+
+$('pilih').onclick = () => {
+  if (!siap()) return galat('URL Apps Script belum diisi di Arsipadmin.html.');
+  $('berkas').click();
+};
+$('lepas').onclick = lepasFile;
+$('berkas').onchange = e => pilihFile(e.target.files[0]);
+
+// Seret & lepas file
+['dragenter', 'dragover'].forEach(n => $('zona').addEventListener(n, e => { e.preventDefault(); if (!unggahan && !sibuk) $('zona').classList.add('seret'); }));
+['dragleave', 'drop'].forEach(n => $('zona').addEventListener(n, e => { e.preventDefault(); $('zona').classList.remove('seret'); }));
+$('zona').addEventListener('drop', e => {
+  if (unggahan || sibuk) return;
+  pilihFile(e.dataTransfer.files[0]);
+});
+
+$('formArsip').onsubmit = async e => {
+  e.preventDefault();
+  if (sibuk) return;
+  const kategori = $('kategori').value;
+  const nama = $('namaArsip').value.trim();
+  if (!kategori) return galat('Kategori Arsip wajib dipilih.');
+  if (!nama) return galat('Nama Arsip wajib diisi.');
+  if (!unggahan) return galat('File arsip wajib diunggah.', true);
+
+  aturSibuk(true);
+  const { data: baru, error } = await db.from('arsip').insert({
+    kategori,
+    nama_arsip: nama,
+    nama_file: unggahan.nama,
+    ukuran_file: unggahan.ukuran,
+    file_id: unggahan.id,
+    file_link: unggahan.link
+  }).select('id').single();
+  aturSibuk(false);
+  if (error) return galat('Gagal menyimpan: ' + error.message);   // file tetap ada di Drive, bisa Simpan ulang
+
+  unggahan = null;   // sudah disimpan, jangan dihapus saat modal ditutup
+  $('modal').close();
+  await muat();
+  pesan('Arsip ' + baru.id + ' berhasil disimpan.');
+  setTimeout(() => { if (arsip.length) pesan(''); }, 3000);
+};
+
+document.querySelectorAll('#tab button').forEach(b => b.onclick = () => {
+  filter = b.dataset.k;
+  document.querySelectorAll('#tab button').forEach(x => x.setAttribute('aria-selected', x === b));
+  render();
+});
+
+pesan('Memuat data...');
+muat();
+</script>
+</body>
+</html>
