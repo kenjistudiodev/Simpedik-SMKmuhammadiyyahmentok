@@ -64,16 +64,16 @@ dialog form{display:grid;grid-template-columns:1fr;gap:14px;padding:0}
 .aksi button[type=submit]{background:#0a62d0;border-color:#0a62d0;color:#fff}
 #pesanForm{color:#c53030;font-weight:600}
 /* Modal notifikasi */
-#modalInfo,#modalReset,#modalSinkron{width:min(400px,calc(100% - 24px));text-align:center;padding:30px 26px 22px}
-#modalInfo[open],#modalReset[open],#modalSinkron[open]{animation:muncul .28s cubic-bezier(.2,.9,.3,1.2)}
+#modalInfo,#modalReset,#modalSinkron,#modalAlumni,#modalKonfirmAlumni{width:min(400px,calc(100% - 24px));text-align:center;padding:30px 26px 22px}
+#modalInfo[open],#modalReset[open],#modalSinkron[open],#modalAlumni[open],#modalKonfirmAlumni[open]{animation:muncul .28s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes muncul{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:none}}
 .info-ikon{width:76px;height:76px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;font-size:2.1rem;color:#fff;background:linear-gradient(145deg,#ffcb52,#f0730a);box-shadow:0 0 0 8px rgba(255,179,71,.22),0 12px 26px rgba(240,115,10,.38)}
-#modalInfo h2,#modalReset h2,#modalSinkron h2{font-size:1.1rem;margin-bottom:8px}
-#modalInfo p,#modalReset p,#modalSinkron p{font-size:.92rem;line-height:1.55;color:#4a4a52}
+#modalInfo h2,#modalReset h2,#modalSinkron h2,#modalAlumni h2,#modalKonfirmAlumni h2{font-size:1.1rem;margin-bottom:8px}
+#modalInfo p,#modalReset p,#modalSinkron p,#modalAlumni p,#modalKonfirmAlumni p{font-size:.92rem;line-height:1.55;color:#4a4a52}
 .info-aksi{display:flex;gap:8px;margin-top:20px}
 .info-aksi a,.info-aksi button{flex:1;border:1px solid #d2d2d7;background:#fff;border-radius:12px;padding:11px 14px;font:600 .9rem inherit;color:#1d1d1f;text-decoration:none;cursor:pointer;text-align:center}
 .info-aksi a{background:#0a62d0;border-color:#0a62d0;color:#fff}
-@media(prefers-reduced-motion:reduce){#modalInfo[open],#modalReset[open],#modalSinkron[open]{animation:none}}
+@media(prefers-reduced-motion:reduce){#modalInfo[open],#modalReset[open],#modalSinkron[open],#modalAlumni[open],#modalKonfirmAlumni[open]{animation:none}}
 .info-ikon.bahaya{background:linear-gradient(145deg,#ff8a80,#d63a4a);box-shadow:0 0 0 8px rgba(214,58,74,.18),0 12px 26px rgba(214,58,74,.4)}
 #modalReset p+p{margin-top:8px;font-size:.84rem;color:#6e6e73}
 #modalReset b{color:#d63a4a}
@@ -106,6 +106,27 @@ textarea[readonly]{background:#eceef3}
 .cari{display:flex;gap:8px;align-items:center;margin-bottom:12px}
 .cari input{max-width:340px}
 td.alamat{min-width:180px}
+/* Tombol & modal Pindahkan Ke Alumni */
+.item.alumni i{background:linear-gradient(145deg,#b58cff,#6a3df0)}
+.item.alumni span{white-space:normal;text-align:center;max-width:76px;line-height:1.15}
+#modalAlumni .alumni-catatan{margin-top:12px;font-size:.84rem;color:#6e6e73}
+.alumni-form{display:grid;gap:12px;text-align:left;margin-top:16px}
+#alumniGalat{margin-top:10px;color:#c53030;font-weight:600;font-size:.88rem}
+#alumniGalat:empty{display:none}
+#modalAlumni b{color:#6a3df0}
+#modalKonfirmAlumni b{color:#d63a4a}
+#modalKonfirmAlumni .peringatan{margin-top:8px;font-weight:600;color:#c2410c}
+.info-ikon.ungu{background:linear-gradient(145deg,#b58cff,#6a3df0);box-shadow:0 0 0 8px rgba(106,61,240,.16),0 12px 26px rgba(106,61,240,.38)}
+/* Tab filter rombel */
+.tab{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto;padding-bottom:6px}
+.tab button{flex:none;display:flex;align-items:center;gap:7px;border:1px solid #d2d2d7;background:rgba(255,255,255,.8);border-radius:99px;padding:8px 14px;font:600 .82rem inherit;color:#1d1d1f;cursor:pointer;white-space:nowrap;transition:background .2s,box-shadow .2s}
+.tab button:hover{background:#fff}
+.tab button:focus-visible{outline:0;box-shadow:0 0 0 4px rgba(10,132,255,.2)}
+.tab button[aria-selected=true]{background:linear-gradient(145deg,#4facfe,#6a5cff);border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(106,92,255,.35)}
+.tab .n{min-width:22px;padding:1px 7px;border-radius:99px;background:#eceef9;color:#3a3a42;font-size:.72rem;text-align:center}
+.tab button[aria-selected=true] .n{background:rgba(255,255,255,.3);color:#fff}
+.tab[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.tab button{transition:none}}
 </style>
 </head>
 <body>
@@ -117,6 +138,7 @@ td.alamat{min-width:180px}
 <div class="kepala"><div class="ikon"><i class="fas fa-people-roof"></i></div><div><h1>Mapping Siswa</h1><p>Petakan siswa ke rombel dan wali kelasnya. Tambah data atau unduh PDF lewat dock di bawah.</p></div></div>
 <div class="isi">
 <div class="cari"><input id="cari" type="search" placeholder="Cari nama, NISN, atau rombel..." aria-label="Cari mapping siswa"></div>
+<div class="tab" id="tab" role="tablist" aria-label="Filter berdasarkan rombel" hidden></div>
 <p id="pesan" role="status">Memuat data...</p>
 <table><thead><tr><th>Id</th><th>Nama Siswa</th><th>NISN</th><th>Tempat Lahir</th><th>Tanggal Lahir</th><th>Alamat</th><th>Rombel</th><th>Walikelas</th><th>Aksi</th></tr></thead><tbody id="daftar"></tbody></table>
 </div></main>
@@ -153,6 +175,27 @@ td.alamat{min-width:180px}
 <div class="info-aksi"><button type="button" id="sinkronBatal" autofocus>Batal</button><button type="button" id="sinkronOk" class="utama">Ya, Sinkronkan</button></div>
 </dialog>
 
+<dialog id="modalAlumni" aria-labelledby="alumniJudul" aria-describedby="alumniIsi">
+<div class="info-ikon ungu"><i class="fas fa-user-graduate"></i></div>
+<h2 id="alumniJudul">Pindahkan Ke Alumni?</h2>
+<p id="alumniIsi">Sebanyak <b id="alumniJml">0</b> siswa (<span id="alumniCakupan"></span>) akan dipindahkan ke data alumni.</p>
+<div class="alumni-form">
+<div><label for="alumniRombel">Rombel</label><select id="alumniRombel"></select></div>
+<div><label for="alumniTgl">Tanggal Lulus</label><input id="alumniTgl" type="date" required></div>
+</div>
+<p id="alumniGalat" role="alert"></p>
+<p class="alumni-catatan">Data siswa akan disalin ke tabel alumni, lalu <b>dihapus</b> dari Mapping Siswa, Data Siswa, dan daftar Rombel yang dipilih.</p>
+<div class="info-aksi"><button type="button" id="alumniBatal" autofocus>Batal</button><button type="button" id="alumniOk" class="utama">Pindahkan</button></div>
+</dialog>
+
+<dialog id="modalKonfirmAlumni" aria-labelledby="konfirmJudul" aria-describedby="konfirmIsi">
+<div class="info-ikon"><i class="fas fa-exclamation"></i></div>
+<h2 id="konfirmJudul">Konfirmasi</h2>
+<p id="konfirmIsi">Apakah anda ingin memindahkan siswa <b id="konfirmRombel"></b> ke daftar alumni..?</p>
+<p class="peringatan">Pastikan dengan teliti rombel yang anda pilih benar.</p>
+<div class="info-aksi"><button type="button" id="konfirmBatal" autofocus>Batal</button><button type="button" id="konfirmOk" class="utama">Ya, Pindahkan</button></div>
+</dialog>
+
 <dialog id="modalReset" aria-labelledby="resetJudul" aria-describedby="resetIsi">
 <div class="info-ikon bahaya"><i class="fas fa-trash-can"></i></div>
 <h2 id="resetJudul">Hapus Semua Mapping Siswa?</h2>
@@ -166,6 +209,7 @@ td.alamat{min-width:180px}
 <button class="item hijau" id="tambah" type="button"><i class="fas fa-plus"></i><span>+ Mapping</span></button>
 <button class="item oranye" id="sinkron" type="button"><i class="fas fa-rotate"></i><span>Sinkron Siswa</span></button>
 <button class="item ungu" id="pdf" type="button" disabled><i class="fas fa-file-pdf"></i>Export PDF</button>
+<button class="item alumni" id="alumni" type="button" disabled><i class="fas fa-user-graduate"></i><span>Pindahkan Ke Alumni</span></button>
 <button class="item reset" id="reset" type="button" disabled><i class="fas fa-trash-can"></i>Reset</button>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -183,6 +227,7 @@ let siswa = [];           // sumber: datasiswa  (nisn, nama, tempat_lahir, tangg
 let siswaPeta = new Map();// nisn -> siswa
 let wali = [];            // sumber: walikelas  (id, nama_guru, nama_rombel)
 let sedangUbah = null;
+let filterRombel = 'Semua';   // tab rombel yang aktif
 
 function pesan(teks, gagal) { $('pesan').textContent = teks; $('pesan').style.color = gagal ? '#c53030' : '#2f855a'; }
 
@@ -223,13 +268,39 @@ async function muat() {
   const { data: hasil, error } = await db.from('mappingsiswa').select('*').order('id', { ascending: true });
   if (error) return pesan('Gagal memuat: ' + galatTabel(error), true);
   data = hasil;
+  bangunTab();
   tampil();
-  $('pdf').disabled = $('reset').disabled = !data.length;
+  $('pdf').disabled = $('alumni').disabled = $('reset').disabled = !data.length;
+}
+
+// Tab: Semua Rombel + satu tab per rombel yang ada di data mapping (dengan jumlah siswa)
+function bangunTab() {
+  const hitung = new Map();
+  data.forEach(r => hitung.set(r.rombel, (hitung.get(r.rombel) || 0) + 1));
+  if (filterRombel !== 'Semua' && !hitung.has(filterRombel)) filterRombel = 'Semua';   // rombel sudah tidak ada
+  const daftar = [['Semua', 'Semua Rombel', data.length], ...[...hitung.keys()].sort(urut).map(k => [k, k, hitung.get(k)])];
+  $('tab').replaceChildren(...daftar.map(([k, label, n]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', k === filterRombel);
+    b.dataset.k = k;
+    if (k === 'Semua') { const i = document.createElement('i'); i.className = 'fas fa-people-roof'; b.append(i); }
+    b.append(label);
+    const c = document.createElement('span'); c.className = 'n'; c.textContent = n; b.append(c);
+    b.onclick = () => {
+      filterRombel = k;
+      $('tab').querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
+      tampil();
+    };
+    return b;
+  }));
+  $('tab').hidden = !data.length;
 }
 
 function tampil() {
   const q = $('cari').value.trim().toLowerCase();
-  const baris = data.filter(r => !q || [r.nama_siswa, r.nisn, r.rombel, r.walikelas].some(v => String(v || '').toLowerCase().includes(q)));
+  const baris = data.filter(r => (filterRombel === 'Semua' || r.rombel === filterRombel) && (!q || [r.nama_siswa, r.nisn, r.rombel, r.walikelas].some(v => String(v || '').toLowerCase().includes(q))));
   $('daftar').replaceChildren(...baris.map(r => {
     const tr = document.createElement('tr');
     [r.id, r.nama_siswa, r.nisn, r.tempat_lahir || '-', tglIndo(r.tanggal_lahir), r.alamat || '-', r.rombel, r.walikelas].forEach((v, i) => {
@@ -462,6 +533,129 @@ $('pdf').onclick = async () => {
     pesan('Gagal export PDF: ' + err.message, true);
   }
   btn.disabled = !data.length;
+};
+
+/* ===== Pindahkan Ke Alumni (rombel & tanggal lulus dipilih di modal) ===== */
+const dataAlumni = rombel => rombel === 'Semua' ? data : data.filter(r => r.rombel === rombel);
+
+function hitungAlumni() {
+  const rb = $('alumniRombel').value;
+  $('alumniJml').textContent = dataAlumni(rb).length;
+  $('alumniCakupan').textContent = rb === 'Semua' ? 'semua rombel' : 'rombel ' + rb;
+}
+$('alumniRombel').onchange = hitungAlumni;
+
+$('alumni').onclick = () => {
+  if (!data.length) return;
+  const rombel = [...new Set(data.map(r => r.rombel))].sort(urut);
+  $('alumniRombel').replaceChildren(new Option('Semua Rombel', 'Semua'), ...rombel.map(r => new Option(r, r)));
+  $('alumniRombel').value = filterRombel;   // awalnya mengikuti tab yang aktif
+  $('alumniTgl').value = '';
+  $('alumniGalat').textContent = '';
+  hitungAlumni();
+  $('modalAlumni').showModal();
+};
+$('alumniBatal').onclick = () => $('modalAlumni').close();
+let pilihanAlumni = null;   // { rombel, tgl } yang menunggu konfirmasi
+
+// Klik Pindahkan: validasi dulu, lalu tampilkan modal konfirmasi
+$('alumniOk').onclick = () => {
+  const rb = $('alumniRombel').value, tgl = $('alumniTgl').value;
+  if (!rb) return $('alumniGalat').textContent = 'Pilih rombel terlebih dahulu.';
+  if (!tgl) return $('alumniGalat').textContent = 'Tanggal lulus wajib diisi.';
+  pilihanAlumni = { rombel: rb, tgl };
+  $('konfirmRombel').textContent = rb === 'Semua' ? 'semua rombel' : 'kelas ' + rb;
+  $('modalAlumni').close();
+  $('modalKonfirmAlumni').showModal();
+};
+
+// Batal di konfirmasi: kembali ke form dengan isian yang sama
+$('konfirmBatal').onclick = () => {
+  $('modalKonfirmAlumni').close();
+  $('modalAlumni').showModal();
+};
+
+// Kolom datasiswa yang disalin ke tabel alumni (sama dengan skema alumni.sql, tanpa id/created_at)
+const KOLOM_ALUMNI = ['nama','nisn','nipd','jk','agama','tempat_lahir','tanggal_lahir','nik','no_kk','no_akta_lahir','kebutuhan_khusus','password','foto_url',
+  'alamat','rt','rw','dusun','kelurahan','kecamatan','kode_pos','lintang','bujur','jenis_tinggal','alat_transportasi','telepon','hp','email',
+  'nama_ayah','tahun_lahir_ayah','pendidikan_ayah','pekerjaan_ayah','penghasilan_ayah','nik_ayah',
+  'nama_ibu','tahun_lahir_ibu','pendidikan_ibu','pekerjaan_ibu','penghasilan_ibu','nik_ibu',
+  'nama_wali','tahun_lahir_wali','pendidikan_wali','pekerjaan_wali','penghasilan_wali','nik_wali',
+  'rombel','sekolah_asal','no_peserta_un','no_seri_ijazah','skhun',
+  'berat_badan','tinggi_badan','lingkar_kepala','anak_ke','jumlah_saudara','jarak_rumah',
+  'penerima_kps','no_kps','penerima_kip','nomor_kip','nama_di_kip','nomor_kks','layak_pip','alasan_layak_pip','bank','nomor_rekening','rekening_atas_nama'];
+const potong = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
+
+// Alur: (1) salin ke alumni -> (2) hapus dari datasiswa (nama + NISN) -> (3) hapus dari mappingsiswa -> (4) hapus rombel.
+// Penghapusan baru berjalan setelah penyalinan ke alumni sukses, jadi data tidak hilang bila ada galat di tengah jalan.
+// Proses aman diulang: alumni memakai upsert per NISN.
+$('konfirmOk').onclick = async () => {
+  const { rombel, tgl } = pilihanAlumni;
+  const ok = $('konfirmOk'), batal = $('konfirmBatal');
+  const baris = dataAlumni(rombel).slice();
+  if (!baris.length) { $('modalKonfirmAlumni').close(); return pesan('Tidak ada siswa untuk dipindahkan.', true); }
+  ok.disabled = batal.disabled = true;
+  ok.textContent = 'Memindahkan...';
+  $('alumni').disabled = true;
+  try {
+    // 1) Ambil data lengkap dari datasiswa berdasarkan NISN
+    pesan('Mengambil data lengkap siswa...');
+    const lengkap = new Map();
+    for (const grup of potong(baris.map(r => String(r.nisn).trim()), 150)) {
+      const { data: h, error } = await db.from('datasiswa').select('*').in('nisn', grup);
+      if (error) throw new Error('Data Siswa: ' + error.message);
+      h.forEach(x => lengkap.set(String(x.nisn).trim(), x));
+    }
+
+    // 2) Salin ke tabel alumni
+    pesan('Menyalin ' + baris.length + ' siswa ke tabel alumni...');
+    const salin = baris.map(r => {
+      const nisn = String(r.nisn).trim(), d = lengkap.get(nisn), o = {};
+      if (d) KOLOM_ALUMNI.forEach(k => { if (d[k] !== undefined) o[k] = d[k]; });
+      else Object.assign(o, { nama: r.nama_siswa, tempat_lahir: r.tempat_lahir || null, tanggal_lahir: r.tanggal_lahir || null, alamat: r.alamat || null });   // tidak ada di datasiswa: pakai data mapping
+      o.nisn = nisn;
+      o.rombel = r.rombel;
+      o.tanggal_lulus = tgl;
+      return o;
+    });
+    for (const grup of potong(salin, 200)) {
+      const { error } = await db.from('alumni').upsert(grup, { onConflict: 'nisn' });
+      if (error) throw new Error(error.code === '42P01' || /does not exist|schema cache/i.test(error.message)
+        ? 'tabel alumni belum dibuat. Jalankan alumni.sql di SQL Editor Supabase.' : 'Alumni: ' + error.message);
+    }
+
+    // 3) Hapus dari datasiswa (cocokkan nama DAN NISN). Foto di storage dibiarkan karena foto_url dipakai data alumni.
+    pesan('Menghapus dari Data Siswa...');
+    let hapusSiswa = 0;
+    for (const grup of potong(baris, 20)) {
+      const hasil = await Promise.all(grup.map(r => db.from('datasiswa').delete().eq('nisn', String(r.nisn).trim()).eq('nama', lengkap.has(String(r.nisn).trim()) ? lengkap.get(String(r.nisn).trim()).nama : r.nama_siswa).select('id')));
+      for (const h of hasil) { if (h.error) throw new Error('Hapus Data Siswa: ' + h.error.message); hapusSiswa += h.data.length; }
+    }
+
+    // 4) Hapus dari mappingsiswa
+    pesan('Menghapus dari Mapping Siswa...');
+    for (const grup of potong(baris.map(r => r.id), 200)) {
+      const { error } = await db.from('mappingsiswa').delete().in('id', grup);
+      if (error) throw new Error('Hapus Mapping: ' + error.message);
+    }
+
+    // 5) Hapus rombel yang dipilih dari halaman Rombel
+    pesan('Menghapus rombel...');
+    const namaRombel = [...new Set(baris.map(r => r.rombel))];
+    const { data: rbHapus, error: eRb } = await db.from('rombel').delete().in('nama_rombel', namaRombel).select('id');
+    if (eRb) throw new Error('Hapus Rombel: ' + eRb.message);
+
+    $('modalKonfirmAlumni').close();
+    await muat();
+    pesan(baris.length + ' siswa dipindahkan ke alumni (' + hapusSiswa + ' dihapus dari Data Siswa, ' + rbHapus.length + ' rombel dihapus).');
+  } catch (err) {
+    $('modalKonfirmAlumni').close();
+    await muat();
+    pesan('Pemindahan terhenti: ' + err.message + ' — data yang sudah disalin ke alumni aman; jalankan lagi untuk melanjutkan.', true);
+  } finally {
+    ok.disabled = batal.disabled = false;
+    ok.textContent = 'Ya, Pindahkan';
+  }
 };
 
 /* ===== Reset: hapus semua data mapping ===== */
