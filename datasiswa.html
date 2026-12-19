@@ -104,6 +104,26 @@ dialog form{display:flex;flex-direction:column;max-height:calc(100dvh - 20px)}
 .item.oranye i{background:linear-gradient(145deg,#ffb347,#f0730a)}
 .item.merah i{background:linear-gradient(145deg,#ff7a7a,#d62d2d)}
 .item:disabled{opacity:.55;cursor:wait}
+.item.reset i{background:linear-gradient(145deg,#8e8e93,#3a3a3c)}
+@media(max-width:480px){.dock{gap:6px;padding:8px 10px;max-width:calc(100% - 12px)}.item{min-width:50px;font-size:.66rem}.item i{width:46px;height:46px;font-size:1.2rem}}
+/* Modal Reset */
+#modalReset{width:min(400px,calc(100% - 24px));text-align:center;padding:30px 26px 22px}
+#modalReset[open]{animation:muncul .28s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes muncul{from{opacity:0;transform:translateY(14px) scale(.92)}to{opacity:1;transform:none}}
+.info-ikon{width:76px;height:76px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;font-size:2.1rem;color:#fff}
+.info-ikon.bahaya{background:linear-gradient(145deg,#ff8a80,#d63a4a);box-shadow:0 0 0 8px rgba(214,58,74,.18),0 12px 26px rgba(214,58,74,.4)}
+#modalReset h2{font-size:1.1rem;margin-bottom:8px}
+#modalReset p{font-size:.92rem;line-height:1.55;color:#4a4a52}
+#modalReset p+p{margin-top:8px;font-size:.84rem;color:#6e6e73}
+#modalReset b{color:#d63a4a}
+#modalReset .peringatan{font-weight:600;color:#c2410c;font-size:.88rem}
+#resetGalat{margin-top:10px;color:#c53030;font-weight:600;font-size:.88rem}
+#resetGalat:empty{display:none}
+.info-aksi{display:flex;gap:8px;margin-top:20px}
+.info-aksi button{flex:1;border:1px solid #d2d2d7;background:#fff;border-radius:12px;padding:11px 14px;font:600 .9rem inherit;color:#1d1d1f;cursor:pointer;text-align:center}
+.info-aksi .hapus-semua{background:#d63a4a;border-color:#d63a4a;color:#fff}
+.info-aksi button:disabled{opacity:.6;cursor:wait}
+@media(prefers-reduced-motion:reduce){#modalReset[open]{animation:none}}
 .item:disabled i{transform:none}
 .aksi button.utama{background:#0a62d0;border-color:#0a62d0;color:#fff}
 #modalImport{width:min(960px,calc(100% - 10px))}
@@ -195,8 +215,19 @@ button.kartu.aktif{box-shadow:0 0 0 2px #6a5cff,0 12px 24px rgba(106,92,255,.22)
 <button class="item hijau" id="tambah" type="button"><i class="fas fa-plus"></i>+ Siswa</button>
 <button class="item oranye" id="import" type="button"><i class="fas fa-file-import"></i>Import</button>
 <button class="item merah" id="exportPdf" type="button"><i class="fas fa-file-pdf"></i>Export PDF</button>
+<button class="item reset" id="reset" type="button" disabled><i class="fas fa-trash-can"></i>Reset</button>
 </div>
 <input type="file" id="fileImport" accept=".xlsx,.xls" hidden>
+
+<dialog id="modalReset" aria-labelledby="resetJudul" aria-describedby="resetIsi">
+<div class="info-ikon bahaya"><i class="fas fa-triangle-exclamation"></i></div>
+<h2 id="resetJudul">Hapus Semua Data Siswa?</h2>
+<p id="resetIsi">Sebanyak <b id="resetJml">0</b> data siswa akan dihapus permanen dari database. <b>Data yang sudah di-reset tidak bisa dipulihkan.</b></p>
+<p class="peringatan">Pastikan Anda sudah mengunduh/mencadangkan data (Export PDF) sebelum melanjutkan.</p>
+<p>Data Alumni tidak ikut terhapus.</p>
+<p id="resetGalat" role="alert"></p>
+<div class="info-aksi"><button type="button" id="resetBatal" autofocus>Batal</button><button type="button" id="resetOk" class="hapus-semua">Ya, Hapus Semua</button></div>
+</dialog>
 
 <dialog id="modalImport" aria-labelledby="judulImport">
 <div class="imp">
@@ -409,6 +440,7 @@ async function muat() {
   const { data: hasil, error } = await db.from('datasiswa').select('*').order('nama');
   if (error) return pesan('Gagal memuat: ' + error.message, true);
   data = hasil;
+  $('reset').disabled = !data.length;
   const rombel = [...new Set(data.map(r => r.rombel).filter(Boolean))].sort();
   const pilih = $('filterRombel').value;
   $('filterRombel').replaceChildren(new Option('Semua rombel', ''), ...rombel.map(r => new Option(r, r)));
@@ -876,6 +908,46 @@ function taruhLogo(doc, g, x, y, bw, bh) {
   const r = Math.min(bw / g.w, bh / g.h), w = g.w * r, h = g.h * r;
   doc.addImage(g.src, 'PNG', x + (bw - w) / 2, y + (bh - h) / 2, w, h);
 }
+
+/* ---------- Reset: hapus seluruh data siswa ---------- */
+$('reset').onclick = () => {
+  if (!data.length) return;
+  $('resetJml').textContent = data.length;
+  $('resetGalat').textContent = '';
+  $('modalReset').showModal();
+};
+$('resetBatal').onclick = () => $('modalReset').close();
+$('modalReset').addEventListener('cancel', e => { if ($('resetOk').disabled) e.preventDefault(); });   // Esc diblokir saat proses berjalan
+$('modalReset').addEventListener('click', e => { if (e.target === $('modalReset') && !$('resetOk').disabled) $('modalReset').close(); });
+$('resetOk').onclick = async () => {
+  const ok = $('resetOk'), batal = $('resetBatal');
+  ok.disabled = batal.disabled = true;
+  ok.textContent = 'Menghapus...';
+  $('resetGalat').textContent = '';
+  try {
+    // Foto yang masih dipakai data alumni tidak boleh ikut dihapus dari storage
+    const dipakaiAlumni = new Set();
+    const { data: al } = await db.from('alumni').select('foto_url').not('foto_url', 'is', null);
+    (al || []).forEach(a => dipakaiAlumni.add(a.foto_url));
+    const fotoHapus = data.filter(r => r.foto_url && !dipakaiAlumni.has(r.foto_url)).map(r => pathFoto(r.foto_url)).filter(Boolean);
+
+    const { error, count } = await db.from('datasiswa').delete({ count: 'exact' }).not('id', 'is', null);
+    if (error) throw new Error(error.message);
+    if (!count) throw new Error('tidak ada data yang terhapus. Periksa izin (RLS) tabel datasiswa di Supabase.');
+
+    // Bersihkan file foto (kegagalan di sini tidak membatalkan reset)
+    for (let i = 0; i < fotoHapus.length; i += 100) await db.storage.from(BUCKET).remove(fotoHapus.slice(i, i + 100));
+
+    $('modalReset').close();
+    await muat();
+    pesan(count + ' data siswa berhasil dihapus.');
+  } catch (err) {
+    $('resetGalat').textContent = 'Gagal reset: ' + err.message;
+  } finally {
+    ok.disabled = batal.disabled = false;
+    ok.textContent = 'Ya, Hapus Semua';
+  }
+};
 
 $('exportPdf').onclick = async () => {
   const btn = $('exportPdf');
